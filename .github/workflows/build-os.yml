@@ -1,1 +1,88 @@
+name: Build hydra-os ISO
 
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-iso:
+    name: Build Bootable & Installable hydra-os.iso
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate Build Scripts Syntax
+        run: |
+          bash -n scripts/build-iso.sh scripts/install-packages.sh scripts/chroot-setup.sh \
+            scripts/install-whitesur.sh config/system/live-user.sh config/system/hydra-drivers \
+            config/system/hydra-store config/system/hydra-mac-keys config/wine/hydra-wine-run
+          python3 -m py_compile config/desktop/control-center/hydra-control-center.py config/system/hydra-about config/system/hydra-quicklook
+
+      - name: Free Runner Disk Space
+        run: |
+          echo "Disk before cleanup:"
+          df -h /
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/local/share/boost
+          sudo apt-get clean
+          sudo docker image prune --all --force || true
+          echo "Disk after cleanup:"
+          df -h /
+
+      - name: Install ISO Build Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            debootstrap \
+            squashfs-tools \
+            xorriso \
+            grub-pc-bin \
+            grub-efi-amd64-bin \
+            grub-common \
+            mtools \
+            dosfstools \
+            rsync \
+            curl \
+            ca-certificates
+
+      - name: Make Scripts Executable
+        run: |
+          chmod +x scripts/*.sh
+          chmod +x config/system/live-user.sh
+          chmod +x config/system/hydra-drivers
+          chmod +x config/system/hydra-store
+          chmod +x config/system/hydra-about
+          chmod +x config/system/hydra-mac-keys
+          chmod +x config/system/hydra-quicklook
+          chmod +x config/wine/hydra-wine-run
+          chmod +x config/desktop/control-center/hydra-control-center.py
+
+      - name: Build hydra-os.iso
+        run: |
+          sudo ./scripts/build-iso.sh
+
+      - name: Verify Bootable ISO Integrity
+        run: |
+          test -s out/hydra-os.iso
+          xorriso -indev out/hydra-os.iso -toc
+          ls -lh out/hydra-os.iso out/hydra-os.iso.sha256
+
+      - name: Upload hydra-os.iso Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hydra-os-iso
+          path: |
+            out/hydra-os.iso
+            out/hydra-os.iso.sha256
+          retention-days: 14
+          if-no-files-found: error
