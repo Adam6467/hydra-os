@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# hydra-os one-click Windows (.exe) runner with Wine + DXVK (DX9-11) + VKD3D-Proton (DX12) + GameMode
+EXE_PATH="${1:-}"
+if [[ -z "${EXE_PATH}" ]]; then
+  echo "Usage: hydra-wine-run /path/to/app.exe [args...]"
+  exit 1
+fi
+shift || true
+
+export WINEPREFIX="${HOME}/.wine-hydra"
+export WINEARCH="win64"
+export WINEDLLOVERRIDES="d3d9,d3d10core,d3d11,d3d12,d3d12core,dxgi=n,b"
+export DXVK_LOG_LEVEL="none"
+export VKD3D_DEBUG="none"
+export WINE_FULLSCREEN_FSR=1
+export __GL_SHADER_DISK_CACHE=1
+export MANGOHUD="${MANGOHUD:-0}"
+
+DXVK_DIR="/usr/local/share/dxvk"
+VKD3D_DIR="/usr/local/share/vkd3d-proton"
+MARKER="${WINEPREFIX}/.hydra-vulkan-ready"
+
+if [[ ! -d "${WINEPREFIX}/drive_c/windows" ]]; then
+  if command -v zenity >/dev/null 2>&1 && [[ -n "${DISPLAY:-}" ]]; then
+    (
+      echo "# Initializing Windows environment (Wine + DXVK + VKD3D)..."
+      wineboot --init >/dev/null 2>&1
+      wineserver -w >/dev/null 2>&1
+    ) | zenity --progress --pulsate --auto-close --no-cancel --title="hydra-os Windows Runner" --width=380 || true
+  else
+    wineboot --init
+    wineserver -w
+  fi
+fi
+
+if [[ ! -f "${MARKER}" ]]; then
+  if [[ -d "${DXVK_DIR}/x64" ]]; then
+    cp -f "${DXVK_DIR}/x64/"*.dll "${WINEPREFIX}/drive_c/windows/system32/" || true
+  fi
+  if [[ -d "${DXVK_DIR}/x32" && -d "${WINEPREFIX}/drive_c/windows/syswow64" ]]; then
+    cp -f "${DXVK_DIR}/x32/"*.dll "${WINEPREFIX}/drive_c/windows/syswow64/" || true
+  fi
+  if [[ -d "${VKD3D_DIR}/x64" ]]; then
+    cp -f "${VKD3D_DIR}/x64/"*.dll "${WINEPREFIX}/drive_c/windows/system32/" || true
+  fi
+  if [[ -d "${VKD3D_DIR}/x86" && -d "${WINEPREFIX}/drive_c/windows/syswow64" ]]; then
+    cp -f "${VKD3D_DIR}/x86/"*.dll "${WINEPREFIX}/drive_c/windows/syswow64/" || true
+  fi
+  touch "${MARKER}"
+fi
+
+EXE_DIR="$(cd "$(dirname "${EXE_PATH}")" && pwd)"
+cd "${EXE_DIR}"
+
+if command -v gamemoderun >/dev/null 2>&1; then
+  exec gamemoderun wine "${EXE_PATH}" "$@"
+else
+  exec wine "${EXE_PATH}" "$@"
+fi

@@ -1,0 +1,24 @@
+// hydra-os Minimal Boot Splash Script
+Window.SetBackgroundTopColor(0.055, 0.082, 0.133);
+Window.SetBackgroundBottomColor(0.086, 0.129, 0.200);
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
+logo.sprite.SetY(Window.GetHeight() / 2 - logo.image.GetHeight() / 2 - 20);
+logo.sprite.SetOpacity(0.95);
+
+fun refresh_callback() {
+    // Subtle breathing glow while kernel & services load
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+message_sprite = Sprite();
+message_sprite.SetPosition(Window.GetWidth() / 2 - 120, Window.GetHeight() / 2 + 78, 10);
+
+fun message_callback(text) {
+    msg = Image.Text(text, 0.78, 0.84, 0.92, 1, "Inter 11");
+    message_sprite.SetImage(msg);
+    message_sprite.SetX(Window.GetWidth() / 2 - msg.GetWidth() / 2);
+}
+Plymouth.SetMessageFunction(message_callback);

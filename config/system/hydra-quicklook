@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""macOS-style Quick Look frameless glassy file previewer for hydra-os."""
+import os
+import sys
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
+from PyQt5.QtWidgets import QApplication, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
+
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".svg"}
+
+
+class QuickLook(QWidget):
+    def __init__(self, path):
+        super().__init__()
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self.resize(760, 520)
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 12, 16, 16)
+        lay.setSpacing(10)
+
+        header = QHBoxLayout()
+        title = QLabel(os.path.basename(path))
+        title.setStyleSheet("color: #F3F6FA; font-size: 13px; font-weight: 600;")
+        close_btn = QPushButton("×")
+        close_btn.setFixedSize(24, 24)
+        close_btn.clicked.connect(self.close)
+        close_btn.setStyleSheet(
+            "QPushButton { background: rgba(255,255,255,0.12); color: #F3F6FA; border: none; border-radius: 12px; }"
+            "QPushButton:hover { background: #FF5F57; }"
+        )
+        header.addWidget(title)
+        header.addStretch()
+        header.addWidget(close_btn)
+        lay.addLayout(header)
+
+        ext = os.path.splitext(path)[1].lower()
+        if ext in IMAGE_EXTS:
+            lbl = QLabel()
+            lbl.setAlignment(Qt.AlignCenter)
+            pix = QPixmap(path)
+            if not pix.isNull():
+                lbl.setPixmap(pix.scaled(720, 440, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            else:
+                lbl.setText("Cannot preview image.")
+                lbl.setStyleSheet("color: #CBD5E1;")
+            lay.addWidget(lbl, 1)
+        else:
+            viewer = QPlainTextEdit()
+            viewer.setReadOnly(True)
+            viewer.setStyleSheet(
+                "background: rgba(15, 20, 30, 0.72); color: #E2E8F0; border: 1px solid rgba(255,255,255,0.12);"
+                "border-radius: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 10px;"
+            )
+            try:
+                with open(path, "r", encoding="utf-8", errors="replace") as f:
+                    viewer.setPlainText(f.read(40000))
+            except Exception as exc:
+                viewer.setPlainText(f"Unable to preview file: {exc}")
+            lay.addWidget(viewer, 1)
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key_Escape, Qt.Key_Space):
+            self.close()
+
+    def paintEvent(self, _event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        path = QPainterPath()
+        path.addRoundedRect(1, 1, self.width() - 2, self.height() - 2, 18, 18)
+        p.fillPath(path, QColor(22, 27, 38, 224))
+        p.setPen(QPen(QColor(255, 255, 255, 42), 1))
+        p.drawPath(path)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2 or not os.path.exists(sys.argv[1]):
+        print("Usage: hydra-quicklook /path/to/file")
+        sys.exit(1)
+    app = QApplication(sys.argv)
+    w = QuickLook(sys.argv[1])
+    w.show()
+    sys.exit(app.exec_())

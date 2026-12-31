@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Hydra macOS Command Keys
+Comment=Optional Super/Ctrl swap matching macOS Cmd shortcuts
+Exec=/usr/local/bin/hydra-mac-keys on
+Hidden=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=false

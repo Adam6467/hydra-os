@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# hydra-mac-keys: Toggle macOS Command-key muscle memory (Super <-> Ctrl) on X11.
+# Usage: hydra-mac-keys on | off | toggle | status
+MODE="${1:-status}"
+STATE_FILE="${HOME}/.config/hydra-mac-keys.state"
+
+apply_on() {
+  if command -v setxkbmap >/dev/null 2>&1 && [[ -n "${DISPLAY:-}" ]]; then
+    # Swap Left Ctrl and Left Super so thumb-next-to-space acts like macOS Cmd for C/V/X/Z/S/T/W/Q/A/F
+    setxkbmap -layout us,ara -option grp:alt_shift_toggle -option ctrl:swap_lwin_lctl
+  fi
+  mkdir -p "${HOME}/.config"
+  echo "on" > "${STATE_FILE}"
+  echo "macOS Cmd mode: ON (Use thumb key next to Space for Copy/Paste/Undo, Alt+Space for Spotlight)"
+}
+
+apply_off() {
+  if command -v setxkbmap >/dev/null 2>&1 && [[ -n "${DISPLAY:-}" ]]; then
+    setxkbmap -layout us,ara -option grp:alt_shift_toggle
+  fi
+  mkdir -p "${HOME}/.config"
+  echo "off" > "${STATE_FILE}"
+  echo "macOS Cmd mode: OFF (Standard Linux Ctrl/Super layout restored)"
+}
+
+current_state() {
+  if [[ -f "${STATE_FILE}" ]]; then
+    cat "${STATE_FILE}"
+  else
+    echo "off"
+  fi
+}
+
+case "${MODE}" in
+  on) apply_on ;;
+  off) apply_off ;;
+  toggle)
+    if [[ "$(current_state)" == "on" ]]; then
+      apply_off
+    else
+      apply_on
+    fi
+    ;;
+  status)
+    echo "macOS Cmd mode: $(current_state)"
+    ;;
+  *)
+    echo "Usage: hydra-mac-keys on|off|toggle|status"
+    exit 1
+    ;;
+esac

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# hydra-os lightweight Flatpak App Store (Flathub)
+if ! command -v flatpak >/dev/null 2>&1; then
+  echo "Flatpak is not installed."
+  exit 1
+fi
+
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || true
+
+CHOICE="$(zenity --list --checklist \
+  --width=560 --height=420 \
+  --title="Hydra App Store (Flathub)" \
+  --text="Select extra apps to install with one click:" \
+  --column="Select" --column="ID" --column="Application" \
+  FALSE "com.valvesoftware.Steam" "Steam (Gaming Platform)" \
+  FALSE "com.heroicgameslauncher.hgl" "Heroic Games Launcher (Epic / GOG / Amazon)" \
+  FALSE "com.discordapp.Discord" "Discord (Voice & Chat)" \
+  FALSE "com.spotify.Client" "Spotify (Music Streaming)" \
+  FALSE "org.telegram.desktop" "Telegram Desktop" \
+  FALSE "org.blender.Blender" "Blender (3D Creation)" \
+  FALSE "com.brave.Browser" "Brave Browser" \
+  FALSE "org.libreoffice.LibreOffice" "LibreOffice Suite" \
+  --separator=" " 2>/dev/null || true)"
+
+if [[ -z "${CHOICE}" ]]; then
+  exit 0
+fi
+
+for app in ${CHOICE}; do
+  kitty -e bash -c "echo 'Installing ${app}...'; flatpak install -y flathub ${app}; echo ''; read -p 'Done. Press Enter to close...'"
+done

@@ -1,0 +1,33 @@
+[kwin]
+_k_friendly_name=KWin
+Overview=Meta+W,Alt+Tab,Toggle Overview (Mission Control)
+ShowDesktopGrid=Meta+F8,none,Toggle Desktop Grid
+Window Close=Meta+Q,Alt+F4,Close Window
+Window Maximize=Meta+Up,Meta+PgUp,Maximize Window
+Window Minimize=Meta+M,Meta+PgDown,Minimize Window
+Switch One Desktop to the Left=Ctrl+Alt+Left,none,Switch One Desktop to the Left
+Switch One Desktop to the Right=Ctrl+Alt+Right,none,Switch One Desktop to the Right
+
+[hydra-spotlight.desktop]
+_k_friendly_name=Hydra Spotlight
+_launch=Alt+Space\tMeta+Space,none,Launch Hydra Spotlight
+
+[hydra-launchpad.desktop]
+_k_friendly_name=Launchpad
+_launch=Meta+A,none,Open Launchpad App Grid
+
+[hydra-control-center.desktop]
+_k_friendly_name=Hydra Control Center
+_launch=Meta+Shift+C,none,Open Hydra Control Center
+
+[kitty.desktop]
+_k_friendly_name=Kitty
+_launch=Meta+Return,none,Launch Kitty Terminal
+
+[org.kde.dolphin.desktop]
+_k_friendly_name=Dolphin
+_launch=Meta+E,none,Open File Manager
+
+[codium.desktop]
+_k_friendly_name=VSCodium
+_launch=Meta+Shift+E,none,Open VSCodium

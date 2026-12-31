@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Hydra Wine + DXVK Runner
+Comment=Run Windows executables (.exe) with DXVK Vulkan acceleration
+Exec=/usr/local/bin/hydra-wine-run %f
+Icon=wine
+Terminal=false
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;
+Categories=Game;Utility;

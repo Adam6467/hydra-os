@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# hydra-os hardware & GPU driver assistant
+GPU_INFO="$(lspci | grep -Ei 'vga|3d|display' || echo 'Unknown GPU')"
+echo "Detected GPU:"
+echo "${GPU_INFO}"
+echo ""
+
+if echo "${GPU_INFO}" | grep -qi "nvidia"; then
+  echo "NVIDIA GPU detected."
+  if command -v zenity >/dev/null 2>&1 && [[ -n "${DISPLAY:-}" ]]; then
+    zenity --question --title="Hydra Drivers" \
+      --text="NVIDIA GPU detected:\n${GPU_INFO}\n\nInstall proprietary nvidia-driver and Vulkan support now?" || exit 0
+  fi
+  sudo apt-get update
+  sudo apt-get install -y nvidia-driver firmware-misc-nonfree libvulkan1 libvulkan1:i386 nvidia-vulkan-icd
+  echo "NVIDIA driver installed. Please reboot to apply."
+elif echo "${GPU_INFO}" | grep -qi "amd\|radeon"; then
+  echo "AMD GPU detected — open-source Mesa + RADV Vulkan drivers are already active."
+elif echo "${GPU_INFO}" | grep -qi "intel"; then
+  echo "Intel GPU detected — Mesa + VA-API hardware acceleration are already active."
+else
+  echo "Generic display adapter detected — Mesa software/VM drivers active."
+fi

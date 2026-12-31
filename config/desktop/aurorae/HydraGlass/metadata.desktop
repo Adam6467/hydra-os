@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=HydraGlass
+Comment=Clean translucent macOS-inspired window decoration with traffic light controls
+X-KDE-PluginInfo-Author=hydra-os
+X-KDE-PluginInfo-Email=hydra@localhost
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-Name=HydraGlass
+X-KDE-PluginInfo-License=MIT
+X-KDE-ServiceTypes=KWin/Decoration
